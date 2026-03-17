@@ -1,0 +1,23 @@
+# Core Framework
+fastapi
+uvicorn[standard]
+
+# Math Engine
+indeterminatebeam
+
+# Database
+sqlalchemy
+psycopg2-binary
+alembic
+
+# Data Validation & Serialization
+pydantic
+pydantic-settings
+
+# Testing
+pytest
+pytest-asyncio
+httpx
+
+# Utilities
+python-dotenv
