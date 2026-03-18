@@ -27,6 +27,11 @@ export default function App() {
     () => localStorage.getItem('engg-hub-theme') || 'dark'
   )
 
+  // Sidebar collapse state — persisted in localStorage
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(
+    () => localStorage.getItem('engg-hub-sidebar-collapsed') === 'true'
+  )
+
   const fetchDimensions = useDimensionStore(s => s.fetchDimensions)
 
   useEffect(() => {
@@ -39,7 +44,13 @@ export default function App() {
     localStorage.setItem('engg-hub-theme', theme)
   }, [theme])
 
+  useEffect(() => {
+    document.documentElement.setAttribute('data-sidebar', sidebarCollapsed ? 'collapsed' : 'expanded')
+    localStorage.setItem('engg-hub-sidebar-collapsed', sidebarCollapsed)
+  }, [sidebarCollapsed])
+
   const toggleTheme = () => setTheme(t => t === 'dark' ? 'light' : 'dark')
+  const toggleSidebar = () => setSidebarCollapsed(c => !c)
 
   return (
     <BrowserRouter>
@@ -55,10 +66,15 @@ export default function App() {
         }}
       />
 
-      <div className="app-layout">
-        <Sidebar theme={theme} onToggleTheme={toggleTheme} />
+      <div className={`app-layout ${sidebarCollapsed ? 'sidebar-is-collapsed' : ''}`}>
+        <Sidebar
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          collapsed={sidebarCollapsed}
+          onToggleCollapse={toggleSidebar}
+        />
 
-        <main className="main-content" id="main-content">
+        <main className={`main-content ${sidebarCollapsed ? 'main-content-expanded' : ''}`} id="main-content">
           <Routes>
             <Route path="/" element={<Dashboard />} />
             <Route path="/materials" element={<MaterialsPage />} />

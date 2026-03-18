@@ -18,6 +18,13 @@ class PointLoadSchema(BaseModel):
     angle: float = Field(90.0, description="Degrees from horizontal (90=vertical)")
 
 
+class MomentLoadSchema(BaseModel):
+    x_position: float
+    x_unit: str = "m"
+    moment: float = Field(..., description="Moment value (positive = CCW)")
+    moment_unit: str = "N·m"
+
+
 class DistributedLoadSchema(BaseModel):
     x_start: float
     x_end: float
@@ -35,13 +42,24 @@ class MemberPropertiesSchema(BaseModel):
     A: float = Field(0.01, description="Cross-sectional area (m²)")
 
 
+class SteppedSectionSchema(BaseModel):
+    """A cross-section segment for stepped beams."""
+    x_start: float = Field(..., description="Start position (m)")
+    x_end: float = Field(..., description="End position (m)")
+    E: float = Field(200e9, description="Young's Modulus (Pa)")
+    I: float = Field(8.333e-6, description="Second moment of area (m⁴)")
+    A: float = Field(0.01, description="Cross-sectional area (m²)")
+
+
 class BeamSolveRequest(BaseModel):
     length: float = Field(..., description="Beam length in length_unit")
     length_unit: str = Field("m", description="Unit for beam length and positions")
     supports: list[SupportSchema]
     point_loads: list[PointLoadSchema] | None = None
+    moment_loads: list[MomentLoadSchema] | None = None
     distributed_loads: list[DistributedLoadSchema] | None = None
     properties: MemberPropertiesSchema | None = None
+    stepped_sections: list[SteppedSectionSchema] | None = None
     result_unit: str = Field("mm", description="Unit for deflection output")
 
 
@@ -50,6 +68,7 @@ class BeamResultsSchema(BaseModel):
     shear_force: list[float]
     bending_moment: list[float]
     deflection: list[float]
+    normal_force: list[float]
     max_shear: float
     max_moment: float
     max_deflection: float

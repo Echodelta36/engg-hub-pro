@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Literal
 
 import numpy as np
-from indeterminatebeam import Beam, Support, PointLoadV, PointLoadH, PointLoad
+from indeterminatebeam import Beam, Support, PointLoadV, PointLoadH, PointLoad, PointTorque
 from indeterminatebeam import TrapezoidalLoadV, UDLV
 
 
@@ -32,6 +32,12 @@ class PointLoadInput:
     x_position: float           # metres
     force: float                # Newtons (positive = upward)
     angle: float = 90.0         # degrees (90 = vertical)
+
+
+@dataclass
+class MomentLoadInput:
+    x_position: float           # metres
+    moment: float               # N·m (positive = CCW)
 
 
 @dataclass
@@ -58,6 +64,7 @@ class BeamResults:
     shear_force: list[float]
     bending_moment: list[float]
     deflection: list[float]
+    normal_force: list[float]
     max_shear: float
     max_moment: float
     max_deflection: float
@@ -86,6 +93,7 @@ def solve_beam(
     length: float,
     supports: list[SupportInput],
     point_loads: list[PointLoadInput] | None = None,
+    moment_loads: list[MomentLoadInput] | None = None,
     distributed_loads: list[DistributedLoadInput] | None = None,
     properties: MemberProperties | None = None,
 ) -> BeamResults:
@@ -116,6 +124,10 @@ def solve_beam(
         else:
             load_objects.append(PointLoad(load.force, load.x_position, angle=load.angle))
 
+    # --- Apply moment loads ---
+    for ml in (moment_loads or []):
+        load_objects.append(PointTorque(ml.moment, ml.x_position))
+
     # --- Apply distributed loads ---
     for dl in (distributed_loads or []):
         span = (dl.x_start, dl.x_end)
@@ -139,6 +151,13 @@ def solve_beam(
     bm = beam.get_bending_moment(*x_coords)
     defl = beam.get_deflection(*x_coords)
 
+    # Try to get normal force; not all versions support it
+    try:
+        nf = beam.get_normal_force(*x_coords)
+        normal_force_list = [float(v) for v in nf]
+    except Exception:
+        normal_force_list = [0.0] * len(x_coords)
+
     # Extract reactions at each support coordinate
     reactions: dict = {}
     for sup in supports:
@@ -156,6 +175,7 @@ def solve_beam(
         shear_force=[float(v) for v in sf],
         bending_moment=[float(v) for v in bm],
         deflection=[float(v) for v in defl],
+        normal_force=normal_force_list,
         max_shear=float(max(abs(v) for v in sf)),
         max_moment=float(max(abs(v) for v in bm)),
         max_deflection=float(max(abs(v) for v in defl)),

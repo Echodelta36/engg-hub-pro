@@ -2,7 +2,7 @@ import { NavLink } from 'react-router-dom'
 import {
     LayoutDashboard, Database, Calculator,
     Layers, Settings, FlaskConical, Cog,
-    Ruler, Weight,
+    ChevronLeft, ChevronRight,
 } from 'lucide-react'
 import { useUnitStore, UNIT_SYSTEMS } from '../../store/unitStore'
 
@@ -90,37 +90,45 @@ function UnitSystemToggle() {
 // -----------------------------------------------------------------------
 // Sidebar component
 // -----------------------------------------------------------------------
-export default function Sidebar({ theme, onToggleTheme }) {
+export default function Sidebar({ theme, onToggleTheme, collapsed, onToggleCollapse }) {
     const system = useUnitStore(s => s.system)
     const systemLabel = UNIT_SYSTEMS[system].label
 
     return (
-        <aside className="sidebar" role="navigation" aria-label="Main navigation">
+        <aside
+            className={`sidebar ${collapsed ? 'sidebar-collapsed' : ''}`}
+            role="navigation"
+            aria-label="Main navigation"
+        >
             {/* Logo */}
             <div className="sidebar-logo">
                 <div className="sidebar-logo-icon" aria-hidden="true">⚙</div>
-                <div>
-                    <div className="sidebar-logo-text">EngHub Pro</div>
-                    <div className="sidebar-logo-version">v4.0 · Phase 1</div>
-                </div>
+                {!collapsed && (
+                    <div>
+                        <div className="sidebar-logo-text">EngHub Pro</div>
+                        <div className="sidebar-logo-version">v4.0 · Phase 1</div>
+                    </div>
+                )}
             </div>
 
             {/* Unit System Toggle — global, at top of nav */}
-            <div style={{ padding: '0.75rem 0.75rem 0' }}>
-                <div style={{ fontSize: '0.6rem', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '0.375rem' }}>
-                    Unit System
+            {!collapsed && (
+                <div style={{ padding: '0.75rem 0.75rem 0' }}>
+                    <div style={{ fontSize: '0.6rem', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: '0.375rem' }}>
+                        Unit System
+                    </div>
+                    <UnitSystemToggle />
+                    <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', marginTop: '0.3rem', fontFamily: 'Roboto Mono, monospace' }}>
+                        Active: {systemLabel}
+                    </div>
                 </div>
-                <UnitSystemToggle />
-                <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', marginTop: '0.3rem', fontFamily: 'Roboto Mono, monospace' }}>
-                    Active: {systemLabel}
-                </div>
-            </div>
+            )}
 
             {/* Navigation */}
             <nav className="sidebar-nav" style={{ marginTop: '0.5rem' }}>
                 {NAV_SECTIONS.map(section => (
                     <div key={section.label}>
-                        <div className="sidebar-section-label">{section.label}</div>
+                        {!collapsed && <div className="sidebar-section-label">{section.label}</div>}
                         {section.items.map(item => (
                             <NavLink
                                 key={item.to}
@@ -129,26 +137,37 @@ export default function Sidebar({ theme, onToggleTheme }) {
                                 id={`nav-${item.label.toLowerCase().replace(/[\s/]+/g, '-')}`}
                                 className={({ isActive }) => `nav-item${isActive ? ' active' : ''}`}
                                 aria-label={item.label}
+                                title={collapsed ? item.label : undefined}
+                                style={collapsed ? { justifyContent: 'center', padding: '0.6rem' } : undefined}
                             >
                                 <item.icon className="nav-item-icon" size={16} />
-                                <span>{item.label}</span>
+                                {!collapsed && <span>{item.label}</span>}
                             </NavLink>
                         ))}
                     </div>
                 ))}
             </nav>
 
-            {/* Footer — theme toggle */}
-            <div className="sidebar-footer">
+            {/* Footer — theme toggle + collapse toggle */}
+            <div className="sidebar-footer" style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
                 <button
                     id="theme-toggle-btn"
                     className="btn btn-ghost"
-                    style={{ width: '100%', justifyContent: 'flex-start', fontSize: '0.82rem' }}
+                    style={{ width: '100%', justifyContent: collapsed ? 'center' : 'flex-start', fontSize: '0.82rem' }}
                     onClick={onToggleTheme}
                     aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
                 >
                     <span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span>
-                    <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
+                    {!collapsed && <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>}
+                </button>
+                <button
+                    className="btn btn-ghost"
+                    style={{ width: '100%', justifyContent: collapsed ? 'center' : 'flex-start', fontSize: '0.82rem' }}
+                    onClick={onToggleCollapse}
+                    aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                    title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+                >
+                    {collapsed ? <ChevronRight size={16} /> : <><ChevronLeft size={16} /> <span>Collapse</span></>}
                 </button>
             </div>
         </aside>
